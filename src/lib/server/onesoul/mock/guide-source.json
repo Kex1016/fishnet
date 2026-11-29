@@ -406,8 +406,8 @@
       "section": "nether",
       "title": "Young rifts",
       "body": [
-        "Anyone can build and light a Nether portal. A newly lit portal is a young rift and settles over time. A fragile one flickers and hums unevenly, and it steadies as it ages. It is stable after a fixed time, counted in the world's own time.",
-        "Walking through an unstable portal takes you to the Nether, but no portal appears on the other side. Coming back means lighting a portal there, which is a young rift of its own. A stable portal works both ways like in the base game.",
+        "Anyone can build and light a Nether portal. A newly lit portal is a young rift and settles over time. A young rift is a cracked tear: the swirl is torn open, cracks glow along the edges and ash and embers drift off it. It flickers and hums unevenly while it is fragile, and the torn parts fill in from the frame as it ages, until a stable portal is whole. It is stable after a fixed time, counted in the world's own time.",
+        "Walking through an unstable portal takes you to the Nether, but no portal appears on the other side. Coming back means lighting a portal there, which is a young rift of its own. A stable portal works both ways like in the base game, and it stays stable: if something puts it out, lighting the same frame gives the same portal back.",
         "Looking at a portal tells you how settled it is. Only the living soul can age, set back or break a portal. Mobs, items, vehicles and ghosts cannot pass a young one, and it spawns no zombified piglins."
       ],
       "facts": [
@@ -430,7 +430,7 @@
       "section": "nether",
       "title": "Crossing a young rift",
       "body": [
-        "Each crossing of an unstable portal costs it. A steadying portal stops ageing for a while. A settling one loses part of its age. A fragile one breaks: the portal blocks vanish, the frame stays, and you are pulled back and thrown away from it. Lighting the same frame starts a new young rift."
+        "Each crossing of an unstable portal costs it. A steadying portal stops ageing for a while. A settling one loses part of its age. A fragile one breaks: the portal blocks vanish, the frame stays, and you are pulled back and thrown away from it. As it tears, the cracks lash out in short arcs and break the blocks close to the frame, though never the frame itself, a grave, a waystone, a chest or anything that holds one. Lighting the same frame starts a new young rift."
       ],
       "facts": [
         {
@@ -464,7 +464,7 @@
       "title": "Heat",
       "body": [
         "The Nether is hostile until you are prepared. While you are in it a heat meter rises. At full heat you take fire-like damage every few seconds and get hungry faster. Heat never kills on its own below a minimum health.",
-        "Fire protection on your armour slows heat, and enough of it makes you immune. Fire resistance, water and cauldrons cool you down. The first crossing of a stable portal by each soul gives immunity for a while."
+        "Fire protection on your armour slows heat, and enough of it makes you immune. Fire resistance, water and cauldrons cool you down. Leaving the server does not. The first crossing of a stable portal by each soul gives immunity for a while."
       ],
       "facts": [
         {
@@ -506,7 +506,7 @@
       "section": "nether",
       "title": "Rift leaks",
       "body": [
-        "While a portal stabilises it now and then spits Nether goods out next to the frame: quartz, gold nuggets, netherrack, glowstone dust, and rarely a blaze rod or a scrap of netherite. Sometimes it is a magma cube instead. Leaks stop once the portal is stable."
+        "While a portal stabilises it now and then spits Nether goods out next to the frame: quartz, gold nuggets, netherrack, glowstone dust, and rarely a blaze rod or a scrap of netherite. Sometimes it is a magma cube instead. Leaks stop once the portal is stable. Only the two young portals lit first leak, so more portals do not mean more goods."
       ],
       "facts": [
         {
@@ -632,9 +632,9 @@
       "section": "end",
       "title": "Eyes tear space apart",
       "body": [
-        "Each eye you place in the frame tears space apart a little more. The hole grows upwards through everything above the frame. With the twelfth eye it reaches the sky and the portal opens.",
-        "Each eye has a price: blocks in the tear crack and vanish, endermites come out (endermen too from a later eye), a shockwave knocks back everyone in the room, and the disorientation gets stronger. Water is not sealed, so an ocean above will pour in. Flowing lava turns to basalt and lava sources to obsidian.",
-        "Each eye also pays: the torn blocks drop as items with their experience, ores included, and void shards fall from the tear. Each eye pulls the night closer, so the last eye is placed at midnight. Graves, waystones and players are never removed by the tear. The finished shaft keeps a pillar of light that shows later souls where the portal is."
+        "Each eye you place in the frame tears space apart a little more. A few big arcs shoot up out of the hole and break everything in their way, each a little higher than the last eye's. One of them always climbs right over the portal; the others bend out to the sides. You see where they will go the moment the eye goes in. With the twelfth eye the tear reaches the sky and the portal opens.",
+        "Each eye has a price: blocks in the tear crack and vanish, endermites come out (endermen too from a later eye, and they are hostile from the moment they spawn), a shockwave knocks back everyone in the room, and the disorientation gets stronger. Water is not sealed, so an ocean above will pour in. Flowing lava turns to basalt and lava sources to obsidian.",
+        "Each eye also pays: the torn blocks drop as items with their experience, ores included, and void shards fall from the tear. Each eye pulls the night closer, so the last eye is placed at midnight. Graves, waystones and players are never removed by the tear, nor the sand a player stands on. The finished tear keeps a pillar of light that shows later souls where the portal is."
       ],
       "facts": [
         {
@@ -660,6 +660,18 @@
         {
           "label": "Room knockback",
           "text": "{thresholds.end.tear.room-push}"
+        },
+        {
+          "label": "Fewest arcs per eye",
+          "text": "{thresholds.end.tear.arcs-min}"
+        },
+        {
+          "label": "Most arcs per eye",
+          "text": "{thresholds.end.tear.arcs-max}"
+        },
+        {
+          "label": "Farthest an arc lands",
+          "text": "{thresholds.end.tear.arc-spread}"
         }
       ]
     },

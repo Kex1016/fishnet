@@ -71,6 +71,10 @@ export const DEFAULTS: Record<string, Raw> = {
   "thresholds.end.tear.endermen-from-eye": 6,
   "thresholds.end.tear.endermen": 1,
   "thresholds.end.tear.room-push": 4.0,
+  "thresholds.end.tear.arcs-min": 2,
+  "thresholds.end.tear.arcs-max": 5,
+  "thresholds.end.tear.arc-radius": 1.5,
+  "thresholds.end.tear.arc-spread": 12,
   "thresholds.end.void-weighted.shards": 2,
   "thresholds.end.void-weighted.share": 0.25,
   "thresholds.end.arrival.min-distance": 70,
@@ -83,7 +87,7 @@ export const DEFAULTS: Record<string, Raw> = {
 };
 
 const SHARES = new Set(["share", "chance", "magma-cube-chance", "fragile-until", "steadying-from", "setback"]);
-const BLOCKS = new Set(["throw-radius", "sense-range", "radius", "distance-min", "distance-max", "min-distance", "max-distance", "max-push", "room-push"]);
+const BLOCKS = new Set(["throw-radius", "sense-range", "radius", "distance-min", "distance-max", "min-distance", "max-distance", "max-push", "room-push", "arc-spread", "arc-radius"]);
 const HEARTS = new Set(["damage", "min-health"]);
 
 const plain = (n: number): string => String(Math.round(n * 1e6) / 1e6);

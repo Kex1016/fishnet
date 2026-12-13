@@ -110,10 +110,19 @@ export function createPlayers(L: typeof Leaflet, map: Leaflet.Map, opts: Players
     const world = span("mc-dot__tip-world", opts.worldName);
     const where = span("mc-dot__tip-where", readout(p));
     const hint = span("mc-dot__tip-hint", "Click to follow");
-    lines.append(who, world, where, hint);
+    const afk = span("mc-dot__tip-afk", "AFK");
+    afk.hidden = true;
+    lines.append(who, world, where, afk, hint);
     tip.append(lines);
     el.append(nose, face, name, tip);
     return { el, nose, where, hint };
+  }
+
+  /** a dimmed dot and an "AFK" line in the popup while the player is AFK */
+  function showAfk(el: HTMLElement, on: boolean): void {
+    el.classList.toggle("mc-dot--afk", on);
+    const line = el.querySelector<HTMLElement>(".mc-dot__tip-afk");
+    if (line) line.hidden = !on;
   }
 
   function label(d: Dot): void {
@@ -129,6 +138,7 @@ export function createPlayers(L: typeof Leaflet, map: Leaflet.Map, opts: Players
 
   function add(p: PlayerDot): Dot {
     const { el, nose, where, hint } = build(p);
+    showAfk(el, p.afk === true);
     const marker = L.marker(centreLatLng(opts.max, p), {
       icon: L.divIcon({ html: el, className: "mc-dot-icon", iconSize: [28, 28], iconAnchor: [14, 14] }),
       pane: "mc-players",
@@ -178,6 +188,7 @@ export function createPlayers(L: typeof Leaflet, map: Leaflet.Map, opts: Players
         (d.el.querySelector(".mc-dot__tip-name") as HTMLElement).textContent = p.name;
         label(d);
       }
+      showAfk(d.el, p.afk === true);
       if (Number.isFinite(p.yaw) && p.yaw !== d.yaw) {
         // the shortest way round, so 170° → −170° turns 20°, not 340°
         d.yaw += turn(d.yaw, p.yaw);

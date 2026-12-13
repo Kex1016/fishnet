@@ -199,6 +199,9 @@ function playtimeOf(world: World, p: WorldPlayer, scope: ScopeInfo, excluded: st
 
 const now = () => Date.now();
 
+/** `afk` and `afk_since` for an online AFK player; absent otherwise (cakeutils AFK-23). */
+const afkOf = (p: WorldPlayer) => (p.online && p.afk_ago_min ? { afk: true, afk_since: Date.now() - p.afk_ago_min * 60_000 } : {});
+
 function profile(world: World, p: WorldPlayer, excluded: string[] = []): PlayerProfile {
   const t = now();
   return {
@@ -211,7 +214,8 @@ function profile(world: World, p: WorldPlayer, excluded: string[] = []): PlayerP
     skin: p.online ? p.skin : null,
     prefix: p.online ? p.prefix : [],
     suffix: p.online ? p.suffix : [],
-    playtime: playtimeOf(world, p, { scope: "network", seen: true }, excluded)
+    playtime: playtimeOf(world, p, { scope: "network", seen: true }, excluded),
+    ...afkOf(p)
   };
 }
 
@@ -568,7 +572,7 @@ export async function handleMock(world: World, req: Request): Promise<Response> 
       if (q) rows = rows.filter((p) => p.name.toLowerCase().includes(q));
       const data: PlayerList = {
         total: rows.length,
-        players: rows.slice(pg.offset, pg.offset + pg.limit).map((p) => ({ uuid: p.uuid, name: p.name, online: p.online, server: p.online ? p.server : null }))
+        players: rows.slice(pg.offset, pg.offset + pg.limit).map((p) => ({ uuid: p.uuid, name: p.name, online: p.online, server: p.online ? p.server : null, ...afkOf(p) }))
       };
       return json(req, data);
     }

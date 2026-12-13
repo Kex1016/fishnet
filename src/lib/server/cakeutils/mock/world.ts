@@ -47,6 +47,8 @@ export type WorldPlayer = {
   first_seen_ago_ms: number;
   last_seen_ago_ms: number;
   online: boolean;
+  /** minutes ago the AFK state began, while online and AFK (busy only; absent = not AFK) */
+  afk_ago_min?: number;
   /** server id while online */
   server: string | null;
   /** "<server>/<mini>" while inside a mini-server */
@@ -477,6 +479,7 @@ export function generateBusy(): World {
       first_seen_ago_ms: firstSeen,
       last_seen_ago_ms: online ? 0 : lastSeen,
       online,
+      ...(online && i === 3 ? { afk_ago_min: 12 } : online && i === 7 ? { afk_ago_min: 47 } : {}),
       server,
       mini,
       skin: online ? `http://textures.minecraft.net/texture/${hex(`skin:${name}`, 64)}` : null,

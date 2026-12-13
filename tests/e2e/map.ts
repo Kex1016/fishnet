@@ -345,7 +345,7 @@ export const MAP_CHECKS: Check[] = [
       for (const f of players) {
         expect(Array.isArray(f.data.players) && Array.isArray(f.data.gone) && typeof f.data.at === "number", `a players frame is malformed: ${JSON.stringify(f.data).slice(0, 120)}`);
         for (const p of f.data.players) {
-          expect(Object.keys(p).sort().join() === "name,uuid,world,x,yaw,z", `a dot carries ${Object.keys(p).join()}`);
+          expect(Object.keys(p).filter((k) => k !== "afk").sort().join() === "name,uuid,world,x,yaw,z", `a dot carries ${Object.keys(p).join()}`);
           expect(Number.isInteger(p.x) && Number.isInteger(p.z) && Number.isInteger(p.yaw), `a position is not whole blocks: ${JSON.stringify(p)}`);
         }
       }
@@ -380,6 +380,25 @@ export const MAP_CHECKS: Check[] = [
         expect(/max-age=2\b/.test(json.headers.get("cache-control") ?? ""), `players.json cache-control ${json.headers.get("cache-control")}`);
       }
       return `${players.length} players frames, ${tiles.length} tiles frames`;
+    }
+  },
+  {
+    name: "map: an AFK player's dot is dimmed and the popup says AFK (FAFK-1)",
+    on: BUSY,
+    run: async (ctx) => {
+      const o = await ctx.open("/map/survival");
+      try {
+        await ready(o.page);
+        await o.page.waitForSelector(".mc__map .mc-dot--afk", { timeout: 8_000 });
+        const n = await o.page.evaluate(() => ({
+          afk: document.querySelectorAll(".mc__map .mc-dot--afk").length,
+          shown: [...document.querySelectorAll(".mc__map .mc-dot--afk .mc-dot__tip-afk")].every((e) => !(e as HTMLElement).hidden),
+          others: [...document.querySelectorAll(".mc__map .mc-dot:not(.mc-dot--afk) .mc-dot__tip-afk")].every((e) => (e as HTMLElement).hidden)
+        }));
+        expect(n.afk === 1 && n.shown && n.others, `afk dots ${n.afk}, popup shown ${n.shown}, others hidden ${n.others}`);
+      } finally {
+        await o.close();
+      }
     }
   },
   {

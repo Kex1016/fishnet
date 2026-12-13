@@ -18,6 +18,20 @@ const TOKEN = /\bcu_[a-z0-9]+_[a-z0-9]+/i;
 
 export const CHECKS: Check[] = [
   {
+    name: "AFK shows as a muted tag for online players only (FAFK-1)",
+    on: MOCK,
+    run: async (ctx) => {
+      const home = await ctx.html("/");
+      const tags = (home.match(/class="[^"]*\bafk\b[^"]*"/g) ?? []).length;
+      expect(tags === (ctx.scenario === "busy" ? 2 : 0), `${tags} AFK tags on the home page of ${ctx.scenario}`);
+      if (ctx.scenario === "busy") {
+        const servers = await ctx.html("/servers");
+        expect((servers.match(/class="[^"]*\bafk\b/g) ?? []).length === 2, "the servers page does not show two AFK tags");
+        expect(!/AFK history|AFK count/i.test(home + servers), "AFK history or counts on a page");
+      }
+    }
+  },
+  {
     name: "every page answers 200",
     on: ALL,
     run: async (ctx) => {

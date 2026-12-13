@@ -3,6 +3,7 @@
 // switch, the milestone ladders (H3: thresholds passed, read against the player's own values), the milestones
 // this player was first to and the advancements they completed first. Everything but the header follows ?scope=.
 // Hidden players are a 404 before any other call (PLAN §3.4, §8.5).
+import { afkOf, afkDuration } from "#lib/players/afk.ts";
 import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { api, extras, mapApi } from "#lib/server/cakeutils/client.ts";
@@ -155,8 +156,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
           serverNames
         })
       : null;
+  const afk = player.ok && player.data.online ? afkOf(player.data) : null;
   return {
     onMap,
+    /** AFK for an online player only (display only, nothing stored) */
+    afk: afk ? { since: afk.since, for: afkDuration(afk.since, Date.now()) } : null,
     title: label,
     crumbs: [{ label: "Players", href: "/players" }, { label }],
     player,

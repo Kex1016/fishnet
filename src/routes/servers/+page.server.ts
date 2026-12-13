@@ -3,6 +3,7 @@ import type { PageServerLoad } from "./$types";
 import { api } from "#lib/server/cakeutils/client.ts";
 import { history } from "#lib/server/history.ts";
 import { withoutHidden } from "#lib/server/hidden.ts";
+import { afkOf } from "#lib/players/afk.ts";
 import type { TimePoint } from "#lib/charts/index.ts";
 
 const FACES = 12;
@@ -19,7 +20,7 @@ export const load: PageServerLoad = async () => {
           const spark: TimePoint[] | undefined = recent.points.length >= 2 ? recent.points : undefined;
           return {
             ...s,
-            faces: here.slice(0, FACES).map((p) => ({ uuid: p.uuid, name: p.name })),
+            faces: here.slice(0, FACES).map((p) => ({ uuid: p.uuid, name: p.name, afk: afkOf(p)?.since ?? null })),
             more: Math.max(0, s.online - Math.min(here.length, FACES)),
             // public mini-servers running on this server right now (a private one never shows, API §2.3)
             minis: minis.ok ? minis.data.mini_servers.filter((m) => m.server === s.id && m.public).map((m) => ({ id: m.id, name: m.display_name, count: m.player_count })) : [],

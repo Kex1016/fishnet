@@ -3182,7 +3182,8 @@
     "cz": -244,
     "r": 48,
     "period_ms": 121194,
-    "phase": 5.76
+    "phase": 5.76,
+    "afk": true
    },
    {
     "uuid": "938d6b11-928d-497e-a18d-67eb908d6658",
@@ -5513,6 +5514,7 @@
    "first_seen_ago_ms": 4778197701,
    "last_seen_ago_ms": 0,
    "online": true,
+   "afk_ago_min": 12,
    "server": "survival",
    "mini": null,
    "skin": "http://textures.minecraft.net/texture/05cf782006cf79b307cf7b4608cf7cd909cf7e6c0acf7fff0bcf81920ccf8325",
@@ -6696,6 +6698,7 @@
    "first_seen_ago_ms": 6066425206,
    "last_seen_ago_ms": 0,
    "online": true,
+   "afk_ago_min": 47,
    "server": "lobby",
    "mini": null,
    "skin": "http://textures.minecraft.net/texture/0139114b00390fb803391471023912de053917970439160407391abd0639192a",

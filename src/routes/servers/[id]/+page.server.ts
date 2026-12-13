@@ -6,6 +6,7 @@ import type { PageServerLoad } from "./$types";
 import { api, mapApi } from "#lib/server/cakeutils/client.ts";
 import { history } from "#lib/server/history.ts";
 import { withoutHidden } from "#lib/server/hidden.ts";
+import { afkOf } from "#lib/players/afk.ts";
 import { barRows, FEATURED, featuredHref } from "#lib/boards.ts";
 import { featuredLeaderboard } from "#lib/server/featured.ts";
 import { PLAYTIME } from "#lib/api/metric.ts";
@@ -77,7 +78,7 @@ export const load: PageServerLoad = async ({ params }) => {
     network,
     map,
     server,
-    faces: here.map((p) => ({ uuid: p.uuid, name: p.name })),
+    faces: here.map((p) => ({ uuid: p.uuid, name: p.name, afk: afkOf(p)?.since ?? null })),
     live: live.map((m) => ({ id: m.id, name: m.display_name, count: m.player_count, players: withoutHidden(m.players) })),
     busiest,
     playtime: playtime.ok

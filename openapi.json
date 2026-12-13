@@ -1735,6 +1735,116 @@
         }
       }
     },
+    "/v2/milestones/advancement/earners": {
+      "get": {
+        "operationId": "listAdvancementEarners",
+        "tags": [
+          "milestones"
+        ],
+        "summary": "Every player who has completed one advancement in a scope, in the order they got it (rank 1 = the first earner). In the network scope: each player's earliest completion on any server (server says where). 404 when no backend ever reported it, 400 for a mini: scope.",
+        "description": "Scopes: one of read, read:stats.",
+        "x-cakeutils-scopes": [
+          "read",
+          "read:stats"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Namespaced advancement id, e.g. minecraft:story/mine_diamond (minecraft: may be omitted). Required."
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "network",
+              "pattern": "^(network|server:[A-Za-z0-9._-]{1,64}|round:[A-Za-z0-9._-]{1,64}/[0-9]{1,9})$"
+            },
+            "description": "network (default), server:<id> or round:<server>/<cycle> (one round of a One Soul server). The network never contains a standalone (One Soul) server. A mini: scope is a 400."
+          },
+          {
+            "name": "exclude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}(,[A-Za-z0-9._-]{1,64}){0,31}$"
+            },
+            "description": "Server ids, comma-separated, left out of network-scope figures (D-113): each value becomes the network value minus those servers' values, rows that only came from them are dropped. Ignored for a server or mini scope. The answer's excluded field lists what was applied."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            },
+            "description": "Page size."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            },
+            "description": "Rows to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvancementEarnerList"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (If-None-Match matched the ETag)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/players/{ref}/advancement-milestones": {
       "get": {
         "operationId": "listPlayerAdvancementMilestones",
@@ -3976,7 +4086,7 @@
         "tags": [
           "onesoul"
         ],
-        "summary": "Timeline, newest first: prep, round, soul, grave, offering, second-chance and waystone events. Pranks are folded to one row per ghost, round and UTC day (data.count only, at = the day's start). A death that is not final has no position until its soul is over; round_started has no seed until the round is over.",
+        "summary": "Timeline, newest first: prep, round, soul, grave, offering, second-chance and waystone events. Pranks are folded to one row per ghost, round and UTC day (data.count only, at = the day's start). A death that is not final has no position until its soul is over; round_started has no seed until the round is over; rift_stable and end_opened (a way to the soul, the stronghold) have no position until the round is over, and then only when the proxy runs with api.death-positions: true.",
         "description": "Scopes: one of read, read:onesoul.",
         "x-cakeutils-scopes": [
           "read",
@@ -4209,6 +4319,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OneSoulPlayer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (If-None-Match matched the ETag)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/onesoul/guide": {
+      "get": {
+        "operationId": "getOneSoulGuide",
+        "tags": [
+          "onesoul"
+        ],
+        "summary": "The One Soul guide the mod publishes: sections, one entry per feature and item (title, paragraphs, label and value lines, the item it is about, the recipes shown with it), item names, recipes as ingredient ids and slots (crafting 0-8 row by row, anvil 0-1, smithing 0-2), and the running config's numbers as display text (values, key = config path). Placeholders {key} in texts are served unresolved: replace each with the text of the value of that key and leave an unknown one as it is. All text is plain text: show it as text. 404 until the server has sent a guide. server may be left out while one server has a guide.",
+        "description": "Scopes: one of read, read:onesoul.",
+        "x-cakeutils-scopes": [
+          "read",
+          "read:onesoul"
+        ],
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "description": "A One Soul server id. Absent: the only server with a guide."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneSoulGuide"
                 }
               }
             }
@@ -5035,7 +5211,7 @@
         "tags": [
           "onesoul"
         ],
-        "summary": "Map settings of one world of a finished round: tile size, zoom range and spawn, for drawing its archived tiles under the round's map layers. 404 while the round is still played and for a round without archived tiles.",
+        "summary": "Map settings of one world of a round: tile size, zoom range and spawn, for drawing its tiles under the round's map layers. A finished round's tiles are archived; the round in play is served live (the explored area only) unless the operator turned onesoul.api.live-map off, then it is 404 until it ends. 404 for a round without tiles.",
         "description": "Scopes: one of read, read:onesoul.",
         "x-cakeutils-scopes": [
           "read",
@@ -5125,7 +5301,7 @@
         "tags": [
           "onesoul"
         ],
-        "summary": "One 512 px tile of a finished round as PNG. It never changes. 404 while the round is still played, for a round without archived tiles and for a tile that was never rendered.",
+        "summary": "One 512 px tile of a round as PNG: a finished round's never changes, the round in play's is re-rendered as the soul explores. 404 for a tile that was never rendered (squaremap renders only what exists), and like the world route.",
         "description": "Scopes: one of read, read:onesoul.",
         "x-cakeutils-scopes": [
           "read",
@@ -5227,6 +5403,87 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/onesoul/rounds/{cycle}/map/players": {
+      "get": {
+        "operationId": "getOneSoulRoundMapPlayers",
+        "tags": [
+          "onesoul"
+        ],
+        "summary": "Where the living soul of the round in play is, in whole blocks, while connected: the list has the soul or nobody, never a ghost, a spectator or a player waiting. Poll it at most once a second. 404 for a finished round and when onesoul.api.live-map is off.",
+        "description": "Scopes: one of read, read:onesoul.",
+        "x-cakeutils-scopes": [
+          "read",
+          "read:onesoul"
+        ],
+        "parameters": [
+          {
+            "name": "cycle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "cycle"
+          },
+          {
+            "name": "server",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,64}$"
+            },
+            "description": "A One Soul server id (velocity.toml key). May be left out when there is one One Soul server."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneSoulRoundMapPlayers"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (If-None-Match matched the ETag)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "501": {
+            "$ref": "#/components/responses/NotImplemented"
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
@@ -5653,6 +5910,14 @@
               "string",
               "null"
             ]
+          },
+          "afk": {
+            "type": "boolean",
+            "description": "online players only, while AFK is on: whether the player is AFK now; absent otherwise"
+          },
+          "afk_since": {
+            "type": "integer",
+            "description": "epoch ms the AFK state began; present only while afk is true"
           }
         }
       },
@@ -5796,6 +6061,14 @@
           },
           "playtime": {
             "$ref": "#/components/schemas/Playtime"
+          },
+          "afk": {
+            "type": "boolean",
+            "description": "online players only, while AFK is on: whether the player is AFK now; absent otherwise"
+          },
+          "afk_since": {
+            "type": "integer",
+            "description": "epoch ms the AFK state began; present only while afk is true"
           }
         }
       },
@@ -6087,6 +6360,14 @@
                   "additionalProperties": {
                     "$ref": "#/components/schemas/StatValue"
                   }
+                },
+                "afk": {
+                  "type": "boolean",
+                  "description": "online players only, while AFK is on: whether the player is AFK now; absent otherwise"
+                },
+                "afk_since": {
+                  "type": "integer",
+                  "description": "epoch ms the AFK state began; present only while afk is true"
                 }
               }
             }
@@ -6755,6 +7036,79 @@
           }
         }
       },
+      "AdvancementEarnerList": {
+        "type": "object",
+        "required": [
+          "advancement",
+          "title",
+          "scope",
+          "excluded",
+          "total",
+          "earners"
+        ],
+        "properties": {
+          "advancement": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scope": {
+            "type": "string"
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "servers left out of the network figures in this answer (the request's exclude); empty when nothing was excluded or the scope is not the network"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "earners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rank",
+                "uuid",
+                "name",
+                "server",
+                "earned_at",
+                "imported"
+              ],
+              "properties": {
+                "rank": {
+                  "type": "integer",
+                  "description": "1 = the first earner in the scope"
+                },
+                "uuid": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "server": {
+                  "type": "string",
+                  "description": "where it was completed (network scope: where this player first completed it)"
+                },
+                "earned_at": {
+                  "type": "integer",
+                  "description": "epoch ms, the backend's completion time"
+                },
+                "imported": {
+                  "type": "boolean",
+                  "description": "true when the time came from cakectl advancements import (completed before live tracking)"
+                }
+              }
+            }
+          }
+        }
+      },
       "MiniServers": {
         "type": "object",
         "required": [
@@ -7009,6 +7363,20 @@
                     "added_ms": {
                       "type": "integer",
                       "description": "time those offerings bought in total; only in phase second_chance, absent when the backend does not report it"
+                    },
+                    "choice": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "borrowed when the soul took borrowed time at the prompt, null for a second chance that began without one; only in phase second_chance"
+                    },
+                    "offerings_source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "grave when the offerings were burned from the soul's own grave, campfire for the soul campfires before the rework, null when there were none; only in phase second_chance"
                     }
                   }
                 },
@@ -7094,6 +7462,7 @@
                 "cause",
                 "death",
                 "second_chance",
+                "choice",
                 "second_chance_result",
                 "outcome",
                 "grave_id",
@@ -7211,6 +7580,13 @@
                   ],
                   "description": "variant id when a second chance was used"
                 },
+                "choice": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise"
+                },
                 "second_chance_result": {
                   "type": [
                     "object",
@@ -7219,6 +7595,7 @@
                   "required": [
                     "outcome",
                     "offerings",
+                    "offerings_source",
                     "added_ms",
                     "used_ms"
                   ],
@@ -7232,6 +7609,13 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "offerings_source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "grave (burned from the soul's own grave), campfire (before the rework) or null when there were none"
                     },
                     "added_ms": {
                       "type": [
@@ -7310,7 +7694,8 @@
                 "items",
                 "created_at",
                 "claimed_by",
-                "claimed_at"
+                "claimed_at",
+                "blessed"
               ],
               "properties": {
                 "id": {
@@ -7406,6 +7791,10 @@
                 },
                 "marked": {
                   "type": "integer"
+                },
+                "blessed": {
+                  "type": "boolean",
+                  "description": "the grave of a soul that passed the torch: nothing was filtered out of it and every stack that can carry the mark has it"
                 }
               }
             }
@@ -7547,7 +7936,7 @@
                 },
                 "kind": {
                   "type": "string",
-                  "description": "soul_chosen, death, second_chance, absence_warning, absence_skip, grave_created, grave_claimed, spawn_moved, exhausted, grace_started, grace_ended, round_ended, prep_started, prep_extended, prep_ended, round_started, prank, offering, second_chance_ended, waystone_activated or waystone_removed. Clients ignore kinds they do not know"
+                  "description": "soul_chosen, death, second_chance, absence_warning, absence_skip, grave_created, grave_claimed, spawn_moved, exhausted, grace_started, grace_ended, round_ended, prep_started, prep_extended, prep_ended, round_started, prank, offering, second_chance_ended, waystone_activated, waystone_removed, rift_stable, nether_entered, end_opened, end_entered or torch_passed. Clients ignore kinds they do not know"
                 },
                 "uuid": {
                   "type": [
@@ -7566,7 +7955,7 @@
                 "data": {
                   "type": "object",
                   "additionalProperties": true,
-                  "description": "Flat object with the fields the kind defines (snake_case, e.g. cause, x, y, z, dim, duration_ms, final, grave_id, by, by_name, ends_at, reason, outcome, souls, archive, seed, damage_type, killer, item, added_ms, used_ms, offerings, waystone, label, origin). A death that is not final has no x, y, z or dim until its soul is over; round_started has no seed until the round is over. Free text in it is raw player text. A prank row has only count."
+                  "description": "Flat object with the fields the kind defines (snake_case, e.g. cause, x, y, z, dim, duration_ms, final, grave_id, by, by_name, ends_at, reason, outcome, souls, archive, seed, damage_type, killer, item, added_ms, used_ms, offerings, waystone, label, origin, choice, source, first). A death that is not final has no x, y, z or dim until its soul is over; round_started has no seed until the round is over; rift_stable and end_opened have no x, y, z or dim until the round is over, and then only with api.death-positions on. choice is borrowed on second_chance; source is grave on an offering burned from the soul's own grave (absent: a soul campfire) with items counting the burned stacks; first is true on the round's first rift_stable or end_opened, the only ones announced. Free text in it is raw player text. A prank row has only count."
                 }
               }
             }
@@ -7679,7 +8068,9 @@
                   "remaining_ms",
                   "paused",
                   "offerings",
-                  "added_ms"
+                  "added_ms",
+                  "choice",
+                  "offerings_source"
                 ],
                 "properties": {
                   "deadline": {
@@ -7702,6 +8093,20 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "choice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "borrowed, or null for a second chance that began without the prompt"
+                  },
+                  "offerings_source": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "grave, campfire or null"
                   }
                 }
               },
@@ -8273,6 +8678,7 @@
           "cause",
           "death",
           "second_chance",
+          "choice",
           "second_chance_result",
           "outcome",
           "grave_id",
@@ -8394,6 +8800,13 @@
             ],
             "description": "variant id when a second chance was used"
           },
+          "choice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise"
+          },
           "second_chance_result": {
             "type": [
               "object",
@@ -8402,6 +8815,7 @@
             "required": [
               "outcome",
               "offerings",
+              "offerings_source",
               "added_ms",
               "used_ms"
             ],
@@ -8415,6 +8829,13 @@
                   "integer",
                   "null"
                 ]
+              },
+              "offerings_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "grave (burned from the soul's own grave), campfire (before the rework) or null when there were none"
               },
               "added_ms": {
                 "type": [
@@ -8514,7 +8935,8 @@
               "items",
               "created_at",
               "claimed_by",
-              "claimed_at"
+              "claimed_at",
+              "blessed"
             ],
             "properties": {
               "id": {
@@ -8607,6 +9029,9 @@
               },
               "marked": {
                 "type": "integer"
+              },
+              "blessed": {
+                "type": "boolean"
               }
             }
           },
@@ -8800,6 +9225,7 @@
                 "cause",
                 "death",
                 "second_chance",
+                "choice",
                 "second_chance_result",
                 "outcome",
                 "grave_id",
@@ -8917,6 +9343,13 @@
                   ],
                   "description": "variant id when a second chance was used"
                 },
+                "choice": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise"
+                },
                 "second_chance_result": {
                   "type": [
                     "object",
@@ -8925,6 +9358,7 @@
                   "required": [
                     "outcome",
                     "offerings",
+                    "offerings_source",
                     "added_ms",
                     "used_ms"
                   ],
@@ -8938,6 +9372,13 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "offerings_source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "grave (burned from the soul's own grave), campfire (before the rework) or null when there were none"
                     },
                     "added_ms": {
                       "type": [
@@ -9079,6 +9520,256 @@
               },
               "turn": {
                 "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "OneSoulGuide": {
+        "type": "object",
+        "required": [
+          "server",
+          "received_at",
+          "schema",
+          "mod_version",
+          "sections",
+          "entries",
+          "items",
+          "recipes",
+          "values"
+        ],
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "received_at": {
+            "type": "integer",
+            "description": "epoch ms the proxy stored it"
+          },
+          "schema": {
+            "type": "integer"
+          },
+          "mod_version": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Chapter title. Plain text: show it as text."
+                }
+              }
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "section",
+                "title",
+                "body",
+                "facts",
+                "item",
+                "recipes"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Slug; the page anchor."
+                },
+                "section": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Feature or item name. Plain text: show it as text."
+                },
+                "body": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": "A paragraph; may hold {key} placeholders, each a value of this guide. Plain text: show it as text."
+                  }
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "text"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "description": "Label. Plain text: show it as text."
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "Value; may hold {key} placeholders. Plain text: show it as text."
+                      }
+                    }
+                  }
+                },
+                "item": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "the item id the entry is about"
+                },
+                "recipes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Item id."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "English name. Plain text: show it as text."
+                }
+              }
+            }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "type",
+                "shapeless",
+                "slots",
+                "result",
+                "note"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "crafting (slots 0-8 row by row), anvil (0 left, 1 right) or smithing (0 template, 1 base, 2 addition). Show an unknown type as a plain list"
+                },
+                "shapeless": {
+                  "type": "boolean"
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "slot",
+                      "item",
+                      "count",
+                      "name"
+                    ],
+                    "properties": {
+                      "slot": {
+                        "type": "integer"
+                      },
+                      "item": {
+                        "type": "string",
+                        "description": "Item id."
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "hover text when it is not the item's own name"
+                      }
+                    }
+                  }
+                },
+                "result": {
+                  "type": "object",
+                  "required": [
+                    "item",
+                    "count",
+                    "name"
+                  ],
+                  "properties": {
+                    "item": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "a line under the recipe; may hold {key} placeholders. Plain text: show it as text."
+                }
+              }
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "text",
+                "raw"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "The config path, or a name the mod made up below onesoul."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The number as a reader should see it, e.g. '3 in-game days'. Plain text: show it as text."
+                },
+                "raw": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "the value as the config holds it, e.g. '60m'"
+                }
               }
             }
           }
@@ -10424,6 +11115,10 @@
                 "yaw": {
                   "type": "integer",
                   "description": "head yaw in degrees, as Minecraft gives it: 0 = south (+z), 90 = west"
+                },
+                "afk": {
+                  "type": "boolean",
+                  "description": "true while the player is AFK; absent when active or AFK is off"
                 }
               }
             }
@@ -10497,7 +11192,63 @@
           },
           "updated_at": {
             "type": "integer",
-            "description": "when squaremap last wrote the settings, before the round was archived"
+            "description": "when squaremap last wrote the settings (before the round was archived, for a finished round)"
+          }
+        }
+      },
+      "OneSoulRoundMapPlayers": {
+        "type": "object",
+        "required": [
+          "server",
+          "cycle",
+          "players"
+        ],
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "cycle": {
+            "type": "integer"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "uuid",
+                "name",
+                "world",
+                "x",
+                "z",
+                "yaw"
+              ],
+              "properties": {
+                "uuid": {
+                  "type": "string",
+                  "description": "dashed, lower case: always the living soul"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "player name. Raw text: clients must escape it."
+                },
+                "world": {
+                  "type": "string",
+                  "description": "squaremap's name of the world: the dimension id with ':' replaced by '_', e.g. minecraft_overworld"
+                },
+                "x": {
+                  "type": "integer",
+                  "description": "block x"
+                },
+                "z": {
+                  "type": "integer",
+                  "description": "block z"
+                },
+                "yaw": {
+                  "type": "integer",
+                  "description": "head yaw in degrees, as Minecraft gives it: 0 = south (+z), 90 = west"
+                }
+              }
+            }
           }
         }
       },

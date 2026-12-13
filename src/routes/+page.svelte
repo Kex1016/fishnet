@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AfkTag from "#lib/players/AfkTag.svelte";
+  import { afkOf } from "#lib/players/afk.ts";
   import AsOf from "#lib/design/AsOf.svelte";
   import EmptyState from "#lib/design/EmptyState.svelte";
   import Face from "#lib/design/Face.svelte";
@@ -61,7 +63,7 @@
   {:else}
     <div class="fx-faces">
       {#each data.online.data.players as p (p.uuid)}
-        <a href="/players/{encodeURIComponent(p.name)}" title={p.server ? `${p.name} · ${names[p.server] ?? p.server}` : p.name}><Face uuid={p.uuid} name={p.name} /><span>{p.name}</span></a>
+        <a href="/players/{encodeURIComponent(p.name)}" title={p.server ? `${p.name} · ${names[p.server] ?? p.server}` : p.name}><Face uuid={p.uuid} name={p.name} /><span>{p.name}</span>{#if afkOf(p)}<AfkTag since={afkOf(p)!.since} />{/if}</a>
       {/each}
     </div>
   {/if}

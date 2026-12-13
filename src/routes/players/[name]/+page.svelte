@@ -23,7 +23,7 @@
   import { Segments, StatsExplorer, playerLabel, isUuidName, splitMini } from "#lib/players/index.ts";
   import { rowPhrase, statHref, whenOf } from "#lib/milestones/helpers.ts";
   import { advCategory, advHref, advTitle, earnersLabel } from "#lib/milestones/advancements.ts";
-  import { day, ago, dateTime, iso } from "#lib/format/dates.ts";
+  import { day, ago, dateTime, iso, hm, zoneName } from "#lib/format/dates.ts";
   import { durationMs, group } from "#lib/format/stat-display.ts";
   import { titleCase } from "#lib/players/names.ts";
   let { data } = $props();
@@ -97,7 +97,7 @@
             {#if p.prefix.length}<Segments segments={p.prefix} />{" "}{/if}<span class="who-nm">{name}</span>{#if p.suffix.length}{" "}<Segments segments={p.suffix} />{/if}
           </h1>
           {#if p.online}
-            <p class="fx-live">Online{#if p.server}{" on "}<a class="c6" href="/servers/{encodeURIComponent(p.server)}">{data.serverNames[p.server] ?? p.server}</a>{/if}{#if data.currentMini}{" · "}{data.currentMini}{/if}</p>
+            <p class="fx-live">Online{#if p.server}{" on "}<a class="c6" href="/servers/{encodeURIComponent(p.server)}">{data.serverNames[p.server] ?? p.server}</a>{/if}{#if data.currentMini}{" · "}{data.currentMini}{/if}{#if data.afk}{", "}<span class="afk" title="AFK since {hm(data.afk.since)} {zoneName(data.afk.since)}">AFK for {data.afk.for}</span>{/if}</p>
           {:else}
             <p>Offline. Last seen <time datetime={iso(p.last_seen)} title={dateTime(p.last_seen)}>{ago(p.last_seen)}</time></p>
           {/if}
@@ -273,6 +273,7 @@
 {/if}
 
 <style>
+  .afk { color: var(--ink-muted); }
   .idcard { align-items: start; }
   .who-main { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; min-width: 0; }
   .who-main > :global(.fx-stack) { flex: 1 1 280px; min-width: 0; }

@@ -45,7 +45,7 @@ export type MockMapServer = {
 };
 
 /** A player walking a circle: centre, radius, one lap per `period_ms`, starting at `phase` (radians). */
-export type MockMover = { uuid: string; name: string; server: string; world: string; cx: number; cz: number; r: number; period_ms: number; phase: number };
+export type MockMover = { uuid: string; name: string; server: string; world: string; cx: number; cz: number; r: number; period_ms: number; phase: number; afk?: boolean };
 
 export type MockMap = {
   servers: MockMapServer[];
@@ -116,7 +116,8 @@ export function generateMapBusy(players: WorldPlayer[]): MockMap {
       cz: -300 + ((h >>> 10) % 600),
       r: 24 + ((h >>> 20) % 80),
       period_ms: 60_000 + ((h >>> 4) % 120_000),
-      phase: ((h >>> 12) % 628) / 100
+      phase: ((h >>> 12) % 628) / 100,
+      ...(p.afk_ago_min ? { afk: true } : {})
     });
   });
   const quiet = { uuid: "5a1c0de0-0000-4000-8000-00000000a11e", name: "quietgill" };
@@ -335,7 +336,7 @@ export async function handleMap(world: World, url: URL, seg: string[], req: Requ
       server: s.server,
       updated_at: Math.floor(t / s.player_update_ms) * s.player_update_ms,
       stale: false,
-      players: map.movers.filter((m) => m.server === s.server && listed.has(m.world)).map((m) => ({ uuid: m.uuid, name: m.name, world: m.world, ...moverAt(m, t) }))
+      players: map.movers.filter((m) => m.server === s.server && listed.has(m.world)).map((m) => ({ uuid: m.uuid, name: m.name, world: m.world, ...moverAt(m, t), ...(m.afk ? { afk: true } : {}) }))
     };
     return jsonCc(req, data, "private, max-age=1");
   }

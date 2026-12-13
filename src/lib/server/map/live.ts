@@ -176,10 +176,10 @@ export function toDot(p: unknown): PlayerDot | null {
   const z = Number(r.z);
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   const yaw = Number(r.yaw);
-  return { uuid, name: r.name, world: r.world, x: Math.floor(x) || 0, z: Math.floor(z) || 0, yaw: Number.isFinite(yaw) ? Math.round(yaw) || 0 : 0 };
+  return { uuid, name: r.name, world: r.world, x: Math.floor(x) || 0, z: Math.floor(z) || 0, yaw: Number.isFinite(yaw) ? Math.round(yaw) || 0 : 0, ...(r.afk === true ? { afk: true } : {}) };
 }
 
-const sameDot = (a: PlayerDot, b: PlayerDot) => a.x === b.x && a.z === b.z && a.world === b.world && a.yaw === b.yaw && a.name === b.name;
+const sameDot = (a: PlayerDot, b: PlayerDot) => a.x === b.x && a.z === b.z && a.world === b.world && a.yaw === b.yaw && a.name === b.name && !!a.afk === !!b.afk;
 
 /** What changed between two snapshots: new or moved dots, and the uuids that left. */
 export function diffDots(prev: ReadonlyMap<string, PlayerDot>, next: ReadonlyMap<string, PlayerDot>): { players: PlayerDot[]; gone: string[] } {

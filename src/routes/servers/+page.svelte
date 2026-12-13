@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AfkTag from "#lib/players/AfkTag.svelte";
   import AsOf from "#lib/design/AsOf.svelte";
   import EmptyState from "#lib/design/EmptyState.svelte";
   import Face from "#lib/design/Face.svelte";
@@ -39,7 +40,7 @@
         {#if s.faces.length}
           <div class="hr"></div>
           <div class="fx-faces">
-            {#each s.faces as p (p.uuid)}<a href="/players/{encodeURIComponent(p.name)}" title={p.name}><Face uuid={p.uuid} name={p.name} size="sm" /><span>{p.name}</span></a>{/each}
+            {#each s.faces as p (p.uuid)}<a href="/players/{encodeURIComponent(p.name)}" title={p.name}><Face uuid={p.uuid} name={p.name} size="sm" /><span>{p.name}</span>{#if p.afk !== null}<AfkTag since={p.afk} />{/if}</a>{/each}
             {#if s.more}<a href="/servers/{s.id}" title="{s.more} more"><span>+{s.more}</span></a>{/if}
           </div>
         {:else if s.mc_version && s.online === 0}

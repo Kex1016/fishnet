@@ -61,6 +61,8 @@ export type PlayerDot = {
   z: number;
   /** degrees as Minecraft gives them: 0 = south (+z), 90 = west */
   yaw: number;
+  /** true while the player is AFK (cakeutils AFK-23); absent when active or AFK is off */
+  afk?: boolean;
 };
 
 /** The shapes a layer draws with (never colour alone, brief §5). */

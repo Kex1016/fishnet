@@ -93,6 +93,9 @@
 .mc-dot__tip-world { color: var(--color-subtle); }
 .mc-dot__tip-where { color: var(--color-text); font-variant-numeric: tabular-nums; }
 .mc-dot__tip-hint { color: var(--ink-muted); }
+.mc-dot__tip-afk { color: var(--ink-muted); }
+.mc-dot__tip-afk[hidden] { display: none; }
+.mc-dot--afk .mc-dot__face, .mc-dot--afk .mc-dot__nose { opacity: 0.5; }
 .mc-dot-icon:hover .mc-dot__tip, .mc-dot-icon:focus-visible .mc-dot__tip { display: flex; }
 .mc-dot-icon:hover, .mc-dot-icon:focus-visible { z-index: 2000 !important; }
 .mc-dot-icon:hover .mc-dot__face { border-color: var(--color-text); }

@@ -90,7 +90,7 @@ describe("mock answers match MAP.md §5", () => {
     expect(keys(d)).toEqual(["players", "server", "stale", "updated_at"]);
     expect(d.players.length).toBeGreaterThan(0);
     for (const p of d.players) {
-      expect(keys(p)).toEqual(["name", "uuid", "world", "x", "yaw", "z"]);
+      expect(keys(p).filter((k) => k !== "afk")).toEqual(["name", "uuid", "world", "x", "yaw", "z"]);
       expect(p.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
       for (const k of ["x", "z", "yaw"]) expect(Number.isInteger(p[k])).toBe(true);
     }

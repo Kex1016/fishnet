@@ -402,6 +402,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/milestones/advancement/earners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every player who has completed one advancement in a scope, in the order they got it (rank 1 = the first earner). In the network scope: each player's earliest completion on any server (server says where). 404 when no backend ever reported it, 400 for a mini: scope.
+         * @description Scopes: one of read, read:stats.
+         */
+        get: operations["listAdvancementEarners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/players/{ref}/advancement-milestones": {
         parameters: {
             query?: never;
@@ -850,7 +870,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Timeline, newest first: prep, round, soul, grave, offering, second-chance and waystone events. Pranks are folded to one row per ghost, round and UTC day (data.count only, at = the day's start). A death that is not final has no position until its soul is over; round_started has no seed until the round is over.
+         * Timeline, newest first: prep, round, soul, grave, offering, second-chance and waystone events. Pranks are folded to one row per ghost, round and UTC day (data.count only, at = the day's start). A death that is not final has no position until its soul is over; round_started has no seed until the round is over; rift_stable and end_opened (a way to the soul, the stronghold) have no position until the round is over, and then only when the proxy runs with api.death-positions: true.
          * @description Scopes: one of read, read:onesoul.
          */
         get: operations["listOneSoulEvents"];
@@ -894,6 +914,26 @@ export interface paths {
          * @description Scopes: one of read, read:onesoul.
          */
         get: operations["getPlayerOneSoul"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/onesoul/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The One Soul guide the mod publishes: sections, one entry per feature and item (title, paragraphs, label and value lines, the item it is about, the recipes shown with it), item names, recipes as ingredient ids and slots (crafting 0-8 row by row, anvil 0-1, smithing 0-2), and the running config's numbers as display text (values, key = config path). Placeholders {key} in texts are served unresolved: replace each with the text of the value of that key and leave an unknown one as it is. All text is plain text: show it as text. 404 until the server has sent a guide. server may be left out while one server has a guide.
+         * @description Scopes: one of read, read:onesoul.
+         */
+        get: operations["getOneSoulGuide"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1110,7 +1150,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Map settings of one world of a finished round: tile size, zoom range and spawn, for drawing its archived tiles under the round's map layers. 404 while the round is still played and for a round without archived tiles.
+         * Map settings of one world of a round: tile size, zoom range and spawn, for drawing its tiles under the round's map layers. A finished round's tiles are archived; the round in play is served live (the explored area only) unless the operator turned onesoul.api.live-map off, then it is 404 until it ends. 404 for a round without tiles.
          * @description Scopes: one of read, read:onesoul.
          */
         get: operations["getOneSoulRoundMapWorld"];
@@ -1130,10 +1170,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One 512 px tile of a finished round as PNG. It never changes. 404 while the round is still played, for a round without archived tiles and for a tile that was never rendered.
+         * One 512 px tile of a round as PNG: a finished round's never changes, the round in play's is re-rendered as the soul explores. 404 for a tile that was never rendered (squaremap renders only what exists), and like the world route.
          * @description Scopes: one of read, read:onesoul.
          */
         get: operations["getOneSoulRoundMapTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/onesoul/rounds/{cycle}/map/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the living soul of the round in play is, in whole blocks, while connected: the list has the soul or nobody, never a ghost, a spectator or a player waiting. Poll it at most once a second. 404 for a finished round and when onesoul.api.live-map is off.
+         * @description Scopes: one of read, read:onesoul.
+         */
+        get: operations["getOneSoulRoundMapPlayers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1237,6 +1297,10 @@ export interface components {
             name: string;
             online: boolean;
             server: string | null;
+            /** @description online players only, while AFK is on: whether the player is AFK now; absent otherwise */
+            afk?: boolean;
+            /** @description epoch ms the AFK state began; present only while afk is true */
+            afk_since?: number;
         };
         PlayerList: {
             total: number;
@@ -1275,6 +1339,10 @@ export interface components {
             prefix: components["schemas"]["Segment"][];
             suffix: components["schemas"]["Segment"][];
             playtime: components["schemas"]["Playtime"];
+            /** @description online players only, while AFK is on: whether the player is AFK now; absent otherwise */
+            afk?: boolean;
+            /** @description epoch ms the AFK state began; present only while afk is true */
+            afk_since?: number;
         };
         StatValue: {
             type: string;
@@ -1339,6 +1407,10 @@ export interface components {
                 stats?: {
                     [key: string]: components["schemas"]["StatValue"];
                 };
+                /** @description online players only, while AFK is on: whether the player is AFK now; absent otherwise */
+                afk?: boolean;
+                /** @description epoch ms the AFK state began; present only while afk is true */
+                afk_since?: number;
             }[];
             not_found: string[];
         };
@@ -1509,6 +1581,26 @@ export interface components {
                 earners: number;
             }[];
         };
+        AdvancementEarnerList: {
+            advancement: string;
+            title: string | null;
+            scope: string;
+            /** @description servers left out of the network figures in this answer (the request's exclude); empty when nothing was excluded or the scope is not the network */
+            excluded: string[];
+            total: number;
+            earners: {
+                /** @description 1 = the first earner in the scope */
+                rank: number;
+                uuid: string;
+                name: string;
+                /** @description where it was completed (network scope: where this player first completed it) */
+                server: string;
+                /** @description epoch ms, the backend's completion time */
+                earned_at: number;
+                /** @description true when the time came from cakectl advancements import (completed before live tracking) */
+                imported: boolean;
+            }[];
+        };
         MiniServers: {
             mini_servers: {
                 id: string;
@@ -1571,6 +1663,10 @@ export interface components {
                     offerings?: number;
                     /** @description time those offerings bought in total; only in phase second_chance, absent when the backend does not report it */
                     added_ms?: number;
+                    /** @description borrowed when the soul took borrowed time at the prompt, null for a second chance that began without one; only in phase second_chance */
+                    choice?: string | null;
+                    /** @description grave when the offerings were burned from the soul's own grave, campfire for the soul campfires before the rework, null when there were none; only in phase second_chance */
+                    offerings_source?: string | null;
                 } | null;
                 /** @description Souls waiting for their turn: a count. The order is secret and never served. */
                 waiting: number;
@@ -1619,10 +1715,14 @@ export interface components {
                 } | null;
                 /** @description variant id when a second chance was used */
                 second_chance: string | null;
+                /** @description torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise */
+                choice: string | null;
                 second_chance_result: {
                     /** @description expired, died, redeemed or round_ended */
                     outcome: string;
                     offerings: number | null;
+                    /** @description grave (burned from the soul's own grave), campfire (before the rework) or null when there were none */
+                    offerings_source: string | null;
                     added_ms: number | null;
                     used_ms: number | null;
                 } | null;
@@ -1668,6 +1768,8 @@ export interface components {
                     count: number;
                 }[];
                 marked?: number;
+                /** @description the grave of a soul that passed the torch: nothing was filtered out of it and every stack that can carry the mark has it */
+                blessed: boolean;
             }[];
         };
         OneSoulJournal: {
@@ -1702,13 +1804,13 @@ export interface components {
                 at: number;
                 server: string;
                 cycle: number;
-                /** @description soul_chosen, death, second_chance, absence_warning, absence_skip, grave_created, grave_claimed, spawn_moved, exhausted, grace_started, grace_ended, round_ended, prep_started, prep_extended, prep_ended, round_started, prank, offering, second_chance_ended, waystone_activated or waystone_removed. Clients ignore kinds they do not know */
+                /** @description soul_chosen, death, second_chance, absence_warning, absence_skip, grave_created, grave_claimed, spawn_moved, exhausted, grace_started, grace_ended, round_ended, prep_started, prep_extended, prep_ended, round_started, prank, offering, second_chance_ended, waystone_activated, waystone_removed, rift_stable, nether_entered, end_opened, end_entered or torch_passed. Clients ignore kinds they do not know */
                 kind: string;
                 /** @description the player the event is about (for prank: the ghost) */
                 uuid: string | null;
                 /** @description that player's name. Raw player text: clients must escape it. */
                 name: string | null;
-                /** @description Flat object with the fields the kind defines (snake_case, e.g. cause, x, y, z, dim, duration_ms, final, grave_id, by, by_name, ends_at, reason, outcome, souls, archive, seed, damage_type, killer, item, added_ms, used_ms, offerings, waystone, label, origin). A death that is not final has no x, y, z or dim until its soul is over; round_started has no seed until the round is over. Free text in it is raw player text. A prank row has only count. */
+                /** @description Flat object with the fields the kind defines (snake_case, e.g. cause, x, y, z, dim, duration_ms, final, grave_id, by, by_name, ends_at, reason, outcome, souls, archive, seed, damage_type, killer, item, added_ms, used_ms, offerings, waystone, label, origin, choice, source, first). A death that is not final has no x, y, z or dim until its soul is over; round_started has no seed until the round is over; rift_stable and end_opened have no x, y, z or dim until the round is over, and then only with api.death-positions on. choice is borrowed on second_chance; source is grave on an offering burned from the soul's own grave (absent: a soul campfire) with items counting the burned stacks; first is true on the round's first rift_stable or end_opened, the only ones announced. Free text in it is raw player text. A prank row has only count. */
                 data: {
                     [key: string]: unknown;
                 };
@@ -1740,6 +1842,10 @@ export interface components {
                     paused: boolean;
                     offerings: number | null;
                     added_ms: number | null;
+                    /** @description borrowed, or null for a second chance that began without the prompt */
+                    choice: string | null;
+                    /** @description grave, campfire or null */
+                    offerings_source: string | null;
                 } | null;
                 headline: {
                     /** @enum {string} */
@@ -1901,10 +2007,14 @@ export interface components {
             } | null;
             /** @description variant id when a second chance was used */
             second_chance: string | null;
+            /** @description torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise */
+            choice: string | null;
             second_chance_result: {
                 /** @description expired, died, redeemed or round_ended */
                 outcome: string;
                 offerings: number | null;
+                /** @description grave (burned from the soul's own grave), campfire (before the rework) or null when there were none */
+                offerings_source: string | null;
                 added_ms: number | null;
                 used_ms: number | null;
             } | null;
@@ -1951,6 +2061,7 @@ export interface components {
                     count: number;
                 }[];
                 marked?: number;
+                blessed: boolean;
             } | null;
             /** @description waystones this soul activated or used */
             waystones: number;
@@ -2026,10 +2137,14 @@ export interface components {
                 } | null;
                 /** @description variant id when a second chance was used */
                 second_chance: string | null;
+                /** @description torch when the soul passed the torch, borrowed when it took borrowed time at the prompt, null otherwise */
+                choice: string | null;
                 second_chance_result: {
                     /** @description expired, died, redeemed or round_ended */
                     outcome: string;
                     offerings: number | null;
+                    /** @description grave (burned from the soul's own grave), campfire (before the rework) or null when there were none */
+                    offerings_source: string | null;
                     added_ms: number | null;
                     used_ms: number | null;
                 } | null;
@@ -2069,6 +2184,70 @@ export interface components {
                 cycle: number;
                 turn: number;
             } | null;
+        };
+        OneSoulGuide: {
+            server: string;
+            /** @description epoch ms the proxy stored it */
+            received_at: number;
+            schema: number;
+            mod_version: string;
+            sections: {
+                id: string;
+                /** @description Chapter title. Plain text: show it as text. */
+                title: string;
+            }[];
+            entries: {
+                /** @description Slug; the page anchor. */
+                id: string;
+                section: string;
+                /** @description Feature or item name. Plain text: show it as text. */
+                title: string;
+                body: string[];
+                facts: {
+                    /** @description Label. Plain text: show it as text. */
+                    label: string;
+                    /** @description Value; may hold {key} placeholders. Plain text: show it as text. */
+                    text: string;
+                }[];
+                /** @description the item id the entry is about */
+                item: string | null;
+                recipes: string[];
+            }[];
+            items: {
+                /** @description Item id. */
+                id: string;
+                /** @description English name. Plain text: show it as text. */
+                name: string;
+            }[];
+            recipes: {
+                id: string;
+                /** @description crafting (slots 0-8 row by row), anvil (0 left, 1 right) or smithing (0 template, 1 base, 2 addition). Show an unknown type as a plain list */
+                type: string;
+                shapeless: boolean;
+                slots: {
+                    slot: number;
+                    /** @description Item id. */
+                    item: string;
+                    count: number;
+                    /** @description hover text when it is not the item's own name */
+                    name: string | null;
+                }[];
+                result: {
+                    item: string;
+                    count: number;
+                    name: string | null;
+                };
+                /** @description a line under the recipe; may hold {key} placeholders. Plain text: show it as text. */
+                note: string | null;
+            }[];
+            values: {
+                /** @description The config path, or a name the mod made up below onesoul. */
+                key: string;
+                /** @description The number as a reader should see it, e.g. '3 in-game days'. Plain text: show it as text. */
+                text: string;
+                /** @description the value as the config holds it, e.g. '60m' */
+                raw: string | null;
+            }[];
         };
         LeaderboardHistory: {
             metric: string;
@@ -2432,6 +2611,8 @@ export interface components {
                 z: number;
                 /** @description head yaw in degrees, as Minecraft gives it: 0 = south (+z), 90 = west */
                 yaw: number;
+                /** @description true while the player is AFK; absent when active or AFK is off */
+                afk?: boolean;
             }[];
         };
         OneSoulRoundMapWorld: {
@@ -2452,8 +2633,26 @@ export interface components {
                 x: number;
                 z: number;
             };
-            /** @description when squaremap last wrote the settings, before the round was archived */
+            /** @description when squaremap last wrote the settings (before the round was archived, for a finished round) */
             updated_at: number;
+        };
+        OneSoulRoundMapPlayers: {
+            server: string;
+            cycle: number;
+            players: {
+                /** @description dashed, lower case: always the living soul */
+                uuid: string;
+                /** @description player name. Raw text: clients must escape it. */
+                name: string;
+                /** @description squaremap's name of the world: the dimension id with ':' replaced by '_', e.g. minecraft_overworld */
+                world: string;
+                /** @description block x */
+                x: number;
+                /** @description block z */
+                z: number;
+                /** @description head yaw in degrees, as Minecraft gives it: 0 = south (+z), 90 = west */
+                yaw: number;
+            }[];
         };
         MapMarker: {
             /** @description never reused */
@@ -3405,6 +3604,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvancementMilestone"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdvancementEarners: {
+        parameters: {
+            query?: {
+                /** @description Namespaced advancement id, e.g. minecraft:story/mine_diamond (minecraft: may be omitted). Required. */
+                id?: string;
+                /** @description network (default), server:<id> or round:<server>/<cycle> (one round of a One Soul server). The network never contains a standalone (One Soul) server. A mini: scope is a 400. */
+                scope?: string;
+                /** @description Server ids, comma-separated, left out of network-scope figures (D-113): each value becomes the network value minus those servers' values, rows that only came from them are dropped. Ignored for a server or mini scope. The answer's excluded field lists what was applied. */
+                exclude?: string;
+                /** @description Page size. */
+                limit?: number;
+                /** @description Rows to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvancementEarnerList"];
                 };
             };
             /** @description Not modified (If-None-Match matched the ETag) */
@@ -4504,6 +4748,43 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getOneSoulGuide: {
+        parameters: {
+            query?: {
+                /** @description A One Soul server id. Absent: the only server with a guide. */
+                server?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneSoulGuide"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     getOneSoulTrail: {
         parameters: {
             query?: {
@@ -4991,6 +5272,48 @@ export interface operations {
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getOneSoulRoundMapPlayers: {
+        parameters: {
+            query?: {
+                /** @description A One Soul server id (velocity.toml key). May be left out when there is one One Soul server. */
+                server?: string;
+            };
+            header?: never;
+            path: {
+                /** @description cycle */
+                cycle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneSoulRoundMapPlayers"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            501: components["responses"]["NotImplemented"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -5,6 +5,14 @@ SvelteKit site over the cakeutils v2 API. The spec is `docs/PLAN.md` (read it fi
 for engineering sessions and the work units of PLAN §7. The goal in David's words: `docs/GOAL.md`
 (the project files) and PLAN §1.
 
+## almanac: issues, plans and ideas (read first)
+
+Bugs, review findings, plans and shelved ideas for this repository are in
+[Kex1016/almanac](https://github.com/Kex1016/almanac), under `issues/`, `plans/` and `ideas/`, each
+as `<owner>/<repo>/`. Before work, read its `AGENTS.md` and `LESSONS.md`, then this repository's
+issue records, and follow their Prevention sections. Record every bug you fix and every review
+finding there in the same task. New plans go there, not in this repository.
+
 ## Rules that never bend
 
 - **The token stays on the server.** Every cakeutils call goes through `src/lib/server/cakeutils/client.ts`
